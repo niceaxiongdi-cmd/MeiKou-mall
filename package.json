@@ -1,6 +1,6 @@
 {
   "name": "ai-mall",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "packageManager": "pnpm@10.15.1",
   "engines": {
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup.mjs",
-    "dev": "turbo run dev",
+    "dev": "node scripts/dev.mjs",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "check": "node --test scripts/*.test.mjs",
@@ -20,7 +20,11 @@
     "db:generate": "pnpm --filter @ai-mall/database generate",
     "db:migrate": "pnpm --filter @ai-mall/database migrate",
     "db:deploy": "pnpm --filter @ai-mall/database deploy",
-    "db:studio": "pnpm --filter @ai-mall/database studio"
+    "db:studio": "pnpm --filter @ai-mall/database studio",
+    "db:admin": "pnpm --filter @ai-mall/database bootstrap-admin",
+    "test:integration": "node scripts/integration.mjs",
+    "test:integration:stage4": "node scripts/integration-stage4.mjs",
+    "dev:apps": "turbo run dev"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

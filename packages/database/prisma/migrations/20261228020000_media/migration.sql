@@ -1,0 +1,1 @@
+ALTER TABLE "Product" ADD COLUMN "imageKey" TEXT, ADD COLUMN "imageMime" TEXT;

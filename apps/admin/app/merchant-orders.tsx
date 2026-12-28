@@ -1,0 +1,10 @@
+'use client';
+import { useEffect,useState } from 'react';
+import { api } from './api-client';
+type Order={id:string;status:string;totalFen:number;createdAt:string;expiresAt:string;items:{id:string;title:string;skuName:string;quantity:number;priceFen:number}[]};
+const yuan=(n:number)=>'¥'+(n/100).toFixed(2);
+export function MerchantOrders({merchantId,token}:{merchantId:string;token:string}){
+ const [rows,setRows]=useState<Order[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(false),[filter,setFilter]=useState('ALL'),[version,setVersion]=useState(0);
+ useEffect(()=>{let active=true;setRows([]);setError('');if(merchantId){setLoading(true);api<Order[]>('/trade/merchant/'+merchantId+'/orders',token).then(data=>{if(active)setRows(data);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});}return()=>{active=false;};},[merchantId,token,version]);
+ return <section className="panel"><div className="heading"><div><h2>店铺订单</h2><p className="muted">开发订单 · 尚未接入收款及发货</p></div><button className="secondary" disabled={loading||!merchantId} onClick={()=>setVersion(v=>v+1)}>刷新</button></div>{error&&<p className="notice">{error}</p>}<div className="tabs">{['ALL','PENDING_PAYMENT','CANCELLED'].map(s=><button key={s} className={'tab '+(filter===s?'active':'')} onClick={()=>setFilter(s)}>{s==='ALL'?'全部':s==='PENDING_PAYMENT'?'待支付':'已取消'}</button>)}</div><div className="table-wrap"><table><thead><tr><th>订单编号</th><th>商品快照</th><th>金额</th><th>状态</th><th>创建时间</th></tr></thead><tbody>{rows.filter(r=>filter==='ALL'||filter===r.status).map(o=><tr key={o.id}><td title={o.id}>{o.id.slice(0,8)}…</td><td>{o.items.map(i=><div key={i.id}>{i.title} / {i.skuName} × {i.quantity}</div>)}</td><td>{yuan(o.totalFen)}</td><td><span className="badge">{o.status==='CANCELLED'?'已取消':'待支付'}</span></td><td>{new Date(o.createdAt).toLocaleString('zh-CN')}</td></tr>)}</tbody></table></div>{!rows.length&&<p className="empty">{loading?'加载中…':'暂无订单'}</p>}</section>;
+}
