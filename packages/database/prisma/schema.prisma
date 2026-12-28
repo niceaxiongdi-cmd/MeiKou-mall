@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlatformRole {
+  CUSTOMER
+  PLATFORM_ADMIN
+}
+
+enum MerchantRole {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+enum MerchantStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  REJECTED
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model User {
+  id          String           @id @default(uuid()) @db.Uuid
+  phone       String           @unique
+  role        PlatformRole     @default(CUSTOMER)
+  memberships MerchantMember[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Merchant {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String           @unique
+  status      MerchantStatus   @default(PENDING)
+  members     MerchantMember[]
+  products    Product[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model MerchantMember {
+  merchantId String       @db.Uuid
+  userId     String       @db.Uuid
+  role       MerchantRole @default(STAFF)
+  merchant   Merchant     @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt  DateTime     @default(now())
+  @@id([merchantId, userId])
+  @@index([userId])
+}
+
+model Product {
+  id          String        @id @default(uuid()) @db.Uuid
+  merchantId  String        @db.Uuid
+  merchant    Merchant      @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  slug        String
+  title       String
+  description String?
+  status      ProductStatus @default(DRAFT)
+  skus        Sku[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  @@unique([merchantId, id])
+  @@unique([merchantId, slug])
+  @@index([merchantId, status])
+}
+
+model Sku {
+  id          String    @id @default(uuid()) @db.Uuid
+  merchantId  String    @db.Uuid
+  productId   String    @db.Uuid
+  product     Product   @relation(fields: [merchantId, productId], references: [merchantId, id], onDelete: Restrict)
+  code        String
+  name        String
+  priceFen    Int
+  inventory   Inventory?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  @@unique([merchantId, id])
+  @@unique([merchantId, code])
+  @@index([merchantId, productId])
+}
+
+model Inventory {
+  merchantId String   @db.Uuid
+  skuId      String   @db.Uuid
+  sku        Sku      @relation(fields: [merchantId, skuId], references: [merchantId, id], onDelete: Restrict)
+  onHand     Int      @default(0)
+  reserved   Int      @default(0)
+  updatedAt  DateTime @updatedAt
+  @@id([merchantId, skuId])
+}

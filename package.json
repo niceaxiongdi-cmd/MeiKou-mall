@@ -1,0 +1,29 @@
+{
+  "name": "ai-mall",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.15.1",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "check": "node --test scripts/*.test.mjs",
+    "infra:up": "docker compose --env-file .env up -d --wait",
+    "infra:down": "docker compose --env-file .env down",
+    "infra:logs": "docker compose --env-file .env logs -f",
+    "infra:status": "docker compose --env-file .env ps",
+    "db:generate": "pnpm --filter @ai-mall/database generate",
+    "db:migrate": "pnpm --filter @ai-mall/database migrate",
+    "db:deploy": "pnpm --filter @ai-mall/database deploy",
+    "db:studio": "pnpm --filter @ai-mall/database studio"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@ai-mall/database",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "generate": "dotenv -e ../../.env -- prisma generate",
+    "build": "pnpm generate && tsc",
+    "typecheck": "pnpm generate && tsc --noEmit",
+    "migrate": "dotenv -e ../../.env -- prisma migrate dev",
+    "deploy": "dotenv -e ../../.env -- prisma migrate deploy",
+    "studio": "dotenv -e ../../.env -- prisma studio"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.0"
+  },
+  "devDependencies": {
+    "prisma": "6.19.0",
+    "dotenv-cli": "^8.0.0",
+    "typescript": "~5.9.3"
+  }
+}
