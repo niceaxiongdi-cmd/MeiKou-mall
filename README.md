@@ -37,6 +37,8 @@ npm run dev
 重复执行 npm run setup 不会覆盖已有环境配置。修改根目录 .env 的端口或数据库连接时，同时更新 DATABASE_URL、REDIS_URL、MINIO_ENDPOINT 和前端公开配置。
 Ctrl+C 停止开发服务；使用 npm run infra:down 停止基础容器（不删除数据卷）。真实密钥不得提交。
 
+收货地址支持高德地图选点。将高德开放平台 Web 端（JS API）的 Key 和安全密钥分别配置为根目录 `.env` 中的 `AMAP_JS_API_KEY` 和 `AMAP_JS_SECURITY_CODE`，由 `npm run dev` 加载。独立部署商城时，这两个变量应由商城服务端加载。缺少配置时仍可手填收货地址。
+
 核心文档：
 
 - [需求文档.md](docs/需求文档.md)

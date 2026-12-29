@@ -19,12 +19,12 @@
     "infra:status": "docker compose --env-file .env ps",
     "db:generate": "pnpm --filter @ai-mall/database generate",
     "db:migrate": "pnpm --filter @ai-mall/database migrate",
-    "db:deploy": "pnpm --filter @ai-mall/database deploy",
+    "db:deploy": "pnpm --filter @ai-mall/database run deploy",
     "db:studio": "pnpm --filter @ai-mall/database studio",
     "db:admin": "pnpm --filter @ai-mall/database bootstrap-admin",
     "test:integration": "node scripts/integration.mjs",
     "test:integration:stage4": "node scripts/integration-stage4.mjs",
-    "dev:apps": "turbo run dev"
+    "dev:apps": "turbo run dev --ui=stream"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

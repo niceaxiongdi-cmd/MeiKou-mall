@@ -37,9 +37,25 @@ model User {
   memberships MerchantMember[]
   cart CartItem[]
   checkouts Checkout[]
+  shippingAddresses ShippingAddress[]
   merchantAudits MerchantAudit[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+model ShippingAddress {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipient String @db.VarChar(60)
+  phone String @db.VarChar(11)
+  region String @db.VarChar(120)
+  addressLine String @db.VarChar(200)
+  longitude Float?
+  latitude Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
 }
 model Merchant {
   id String @id @default(uuid()) @db.Uuid
@@ -151,6 +167,7 @@ model Order {
   merchant Merchant @relation(fields:[merchantId], references:[id], onDelete: Restrict)
   status OrderStatus @default(PENDING_PAYMENT)
   totalFen Int
+  shippingAddress Json?
   expiresAt DateTime
   items OrderItem[]
   createdAt DateTime @default(now())

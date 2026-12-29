@@ -1,1 +1,3 @@
-export default function BagPage(){return null;}
+import { redirect } from 'next/navigation';
+
+export default function BagPage() { redirect('/cart'); }

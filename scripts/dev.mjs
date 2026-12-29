@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { access } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -13,6 +14,13 @@ export const steps = [
   ['启动 API、用户商城与管理后台','dev:apps']
 ];
 
+function printDevelopmentLinks(apiPort = 4000) {
+  console.log('\n[AI Mall] 启动完成后可打开以下页面');
+  console.log('  用户商城  http://localhost:3000');
+  console.log('  管理后台  http://localhost:3001');
+  console.log(`  API 文档  http://localhost:${apiPort}/docs`);
+}
+
 export function validateLocalDatabase(env) {
   const database=env.DATABASE_URL;
   if (!database) throw new Error('DATABASE_URL 缺失，请检查项目根目录 .env');
@@ -25,6 +33,30 @@ export function validateLocalDatabase(env) {
   const expectedDatabase=env.POSTGRES_DB||'ai_mall';
   if ((url.port||'5432')!==expectedPort || decodeURIComponent(url.pathname.slice(1))!==expectedDatabase) {
     throw new Error('DATABASE_URL 的端口或数据库名称与 Docker Compose 配置不一致');
+  }
+}
+
+async function checkDevelopmentPorts(env) {
+  const apiPort = Number(env.API_PORT ?? '4000');
+  if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535 || [3000, 3001].includes(apiPort)) {
+    throw new Error('API_PORT 必须是 1 到 65535 之间的整数，且不能与商城或管理后台端口相同');
+  }
+
+  const ports = [3000, 3001, apiPort];
+  const occupied = await Promise.all(ports.map(port => new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', error => {
+      if (error.code === 'EADDRINUSE') resolve(port);
+      else reject(error);
+    });
+    server.listen(port, '127.0.0.1', () => server.close(error => {
+      if (error) reject(error);
+      else resolve(null);
+    }));
+  })));
+  const busyPorts = occupied.filter(port => port !== null);
+  if (busyPorts.length > 0) {
+    throw Object.assign(new Error(`开发端口 ${busyPorts.join('、')} 已被占用。若 AI Mall 已启动，请使用现有实例。`), { code: 'EADDRINUSE' });
   }
 }
 
@@ -52,7 +84,7 @@ export async function main(args=process.argv.slice(2)) {
   if (args.includes('--plan')) {
     console.log('AI Mall · npm run dev 启动顺序');
     for(const [label,script] of steps) console.log('  '+label+' → npm run '+script);
-    console.log('商城 http://localhost:3000 | 管理后台 http://localhost:3001 | API http://localhost:4000');
+    printDevelopmentLinks();
     return;
   }
   if (args.length) throw new Error('未知参数；可使用 npm run dev -- --plan 预览启动顺序');
@@ -65,6 +97,8 @@ export async function main(args=process.argv.slice(2)) {
     if(script==='setup'){
       process.loadEnvFile(path.join(root,'.env'));
       validateLocalDatabase(process.env);
+      await checkDevelopmentPorts(process.env);
+      printDevelopmentLinks(Number(process.env.API_PORT ?? '4000'));
     }
   }
 }
@@ -72,7 +106,7 @@ export async function main(args=process.argv.slice(2)) {
 if(process.argv[1] && import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href) {
   main().catch(error=>{
     console.error('\n[AI Mall] '+error.message);
-    if(error.exitCode!==130)console.error('请检查 Docker Desktop、依赖和 .env；已启动的基础容器会保留，可执行 npm run infra:down 停止。');
+    if(error.exitCode!==130 && error.code!=='EADDRINUSE')console.error('请检查 Docker Desktop、依赖和 .env；已启动的基础容器会保留，可执行 npm run infra:down 停止。');
     process.exitCode=error.exitCode||1;
   });
 }

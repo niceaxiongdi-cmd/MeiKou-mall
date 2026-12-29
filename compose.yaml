@@ -1,8 +1,7 @@
 name: ai-mall
 services:
   postgres:
-    image: postgres:16-alpine
-    restart: unless-stopped
+    image: ${POSTGRES_IMAGE:-docker.m.daocloud.io/library/postgres:16-alpine}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Run pnpm setup first}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run pnpm setup first}
@@ -17,8 +16,7 @@ services:
       timeout: 5s
       retries: 20
   redis:
-    image: redis:7.4-alpine
-    restart: unless-stopped
+    image: ${REDIS_IMAGE:-docker.m.daocloud.io/library/redis:7.4-alpine}
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
@@ -30,8 +28,7 @@ services:
       timeout: 3s
       retries: 20
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
-    restart: unless-stopped
+    image: ${MINIO_IMAGE:-docker.m.daocloud.io/pgsty/minio:RELEASE.2026-08-04T00-00-00Z}
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Run pnpm setup first}

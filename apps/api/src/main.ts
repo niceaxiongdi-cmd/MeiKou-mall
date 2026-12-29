@@ -11,7 +11,11 @@ async function bootstrap(){
  if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid API_PORT');
  app.setGlobalPrefix('api');
  app.useGlobalPipes(new ValidationPipe({whitelist:true,forbidNonWhitelisted:true,transform:true}));
- app.enableCors({origin:config.get<string>('CORS_ORIGINS','http://localhost:3000,http://localhost:3001').split(',').map(s=>s.trim())});
+ const origins=config.get<string>('CORS_ORIGINS','http://localhost:3000,http://localhost:3001').split(',').map(s=>s.trim());
+ if(process.env.NODE_ENV!=='production'){
+  for(const origin of [...origins])if(origin.startsWith('http://localhost:'))origins.push(origin.replace('localhost','127.0.0.1'));
+ }
+ app.enableCors({origin:origins,credentials:true});
  app.enableShutdownHooks();
  if(process.env.NODE_ENV!=='production'){
   const spec=new DocumentBuilder().setTitle('AI Mall API').setVersion('0.2').addBearerAuth().build();

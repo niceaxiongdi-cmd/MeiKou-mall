@@ -10,9 +10,10 @@ import { ExpiryService } from './trade/expiry.service';
 import { MediaService } from './catalog/media.service';
 import { MediaController } from './catalog/media.controller';
 import { TradeController } from './trade/trade.controller';
+import { ShippingAddressController } from './trade/shipping-address.controller';
 @Module({
  imports:[ConfigModule.forRoot({isGlobal:true,envFilePath:['../../.env','.env']}),DatabaseModule,AuthModule],
- controllers:[HealthController,MerchantsController,CatalogController,TradeController,MediaController],
+ controllers:[HealthController,MerchantsController,CatalogController,TradeController,ShippingAddressController,MediaController],
  providers:[PermissionsService,ExpiryService,MediaService]
 })
 export class AppModule {}

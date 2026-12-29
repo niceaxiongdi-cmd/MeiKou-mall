@@ -6,9 +6,10 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { DatabaseService } from '../database.service';
 import { hashPassword, verifyPassword } from '../common/password';
 import { conflict } from '../common/prisma-error';
-import { CredentialsDto } from './auth.dto';
-const SESSION_TTL = 60*60*24*7;
+import { CredentialsDto, LoginDto } from './auth.dto';
+export const SESSION_TTL = 60*60*24*7;
 const digest = (value:string)=>createHash('sha256').update(value).digest('hex');
+const sessionPattern = /^[a-f0-9-]{36}\.[a-f0-9]{64}$/;
 export type Identity = { userId:string; role:'CUSTOMER'|'PLATFORM_ADMIN'; sid:string };
 @Injectable()
 export class AuthService implements OnModuleDestroy {
@@ -28,15 +29,18 @@ export class AuthService implements OnModuleDestroy {
       return this.issue(user.id);
     } catch(error){ conflict(error,'无法注册，请检查账号或直接登录'); }
   }
-  async login(dto:CredentialsDto,ip:string) {
+  async login(dto:LoginDto,ip:string) {
     await this.limit('login:ip:'+ip,20);
     await this.limit('login:account:'+dto.phone,8);
     const user=await this.db.user.findUnique({where:{phone:dto.phone}});
     if(!await verifyPassword(dto.password,user?.passwordHash??null) || !user) throw new UnauthorizedException('账号或密码错误');
     return this.issue(user.id);
   }
+  private async access(userId:string,sid:string) {
+    return {accessToken:await this.jwt.signAsync({sub:userId,sid},{expiresIn:'15m'}),expiresIn:900};
+  }
   private async tokens(userId:string,sid:string,secret:string) {
-    return {accessToken:await this.jwt.signAsync({sub:userId,sid},{expiresIn:'15m'}),refreshToken:sid+'.'+secret,expiresIn:900};
+    return {...await this.access(userId,sid),refreshToken:sid+'.'+secret};
   }
   private async issue(userId:string) {
     const sid=randomUUID(),secret=randomBytes(32).toString('hex');
@@ -61,6 +65,21 @@ export class AuthService implements OnModuleDestroy {
     const userId=await this.redis.eval("local v=redis.call('GET',KEYS[1]); if not v then return false end; local p=string.find(v,':'); if string.sub(v,p+1)~=ARGV[1] then return false end; local u=string.sub(v,1,p-1); redis.call('SET',KEYS[1],u..':'..ARGV[2],'KEEPTTL'); return u",1,'auth:session:'+sid,digest(old),digest(secret));
     if(typeof userId!=='string') throw new UnauthorizedException('刷新令牌无效');
     return this.tokens(userId,sid,secret);
+  }
+  async resumeBrowserSession(credential:string|undefined,ip:string) {
+    if(!credential||!sessionPattern.test(credential))throw new UnauthorizedException('请先登录');
+    await this.limit('refresh:'+ip,30);
+    const [sid,secret]=credential.split('.') as [string,string];
+    const value=await this.redis.get('auth:session:'+sid);
+    const [userId,storedDigest]=value?.split(':')??[];
+    if(!userId||storedDigest!==digest(secret))throw new UnauthorizedException('登录会话已失效');
+    // 浏览器凭据在有效期内保持稳定，多个标签页可独立恢复短期访问令牌。
+    return this.access(userId,sid);
+  }
+  async endBrowserSession(credential:string|undefined) {
+    if(!credential||!sessionPattern.test(credential))return;
+    const [sid,secret]=credential.split('.') as [string,string];
+    await this.redis.eval("local v=redis.call('GET',KEYS[1]); if not v then return 0 end; local p=string.find(v,':'); if string.sub(v,p+1)~=ARGV[1] then return 0 end; return redis.call('DEL',KEYS[1])",1,'auth:session:'+sid,digest(secret));
   }
   async logout(identity:Identity){ await this.redis.del('auth:session:'+identity.sid); return {ok:true}; }
 }

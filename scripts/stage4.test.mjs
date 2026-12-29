@@ -32,8 +32,26 @@ test('logout or session change cannot be overwritten by late refresh',async()=>{
  client.setSession(null);complete(reply(200,{accessToken:'a2',refreshToken:'r2'}));
  await assert.rejects(pending,ApiError);assert.equal(client.getSession(),null);
 });
+test('browser session restores once with credentials and logout clears it',async()=>{
+ const calls=[];
+ const client=createClient('http://local/api',async (url,options)=>{
+  calls.push({url,options});
+  return url.endsWith('/logout')?reply(200,{ok:true}):reply(201,{accessToken:'restored'});
+ },'storefront');
+ const sessions=await Promise.all([client.restoreSession(),client.restoreSession()]);
+ assert.deepEqual(sessions,[{accessToken:'restored'},{accessToken:'restored'}]);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].url,'http://local/api/auth/session');
+ assert.equal(calls[0].options.credentials,'include');
+ assert.equal(calls[0].options.headers['X-AI-Mall-App'],'storefront');
+ assert.equal(calls[0].options.body,undefined);
+ await client.logout();
+ assert.equal(calls[1].url,'http://local/api/auth/session/logout');
+ assert.equal(calls[1].options.credentials,'include');
+ assert.equal(client.getSession(),null);
+});
 test('share routes, merchant scoping and SKU lifecycle are wired in source',async()=>{
- for(const f of ['product/[id]/page.tsx','shops/page.tsx','shops/[slug]/page.tsx','bag/page.tsx','account/page.tsx'])assert.ok((await stat(new URL('apps/storefront/app/'+f,root))).size>0);
+ for(const f of ['product/[id]/page.tsx','shops/page.tsx','shops/[slug]/page.tsx','shops/[slug]/products/[id]/page.tsx','bag/page.tsx','cart/page.tsx','cart/checkout/page.tsx','account/page.tsx','account/addresses/page.tsx','account/orders/page.tsx'])assert.ok((await stat(new URL('apps/storefront/app/'+f,root))).size>0);
  const catalog=await read('apps/api/src/catalog/catalog.controller.ts');
  assert.match(catalog,/merchantId,productId:id/);assert.match(catalog,/where:\{active:true\}/);assert.match(catalog,/at least|至少保留一个启用规格/);
  const trade=await read('apps/api/src/trade/trade.controller.ts');
